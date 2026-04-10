@@ -162,5 +162,10 @@ class User
     {
         return password_verify($plainPassword, $hash);
     }
+
+
+
+
+    
 }
 ?>
