@@ -1,4 +1,7 @@
 <?php
+
+define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'));
+
 class Database {
 
     private static ?PDO $connection = null;

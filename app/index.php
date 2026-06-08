@@ -12,9 +12,9 @@ require_once 'controllers/UserController.php';
 require_once 'controllers/RecipeController.php';
 
 // 4. Inclure les models
-require_once 'models/user.php';
-
-//require_once 'controllers/UserController.php';
+require_once 'models/User.php';
+require_once 'models/Recipe.php';
+require_once 'models/Category.php';
 
 $url = isset($_GET['url']) ? rtrim($_GET['url'], '/') : '';
 $url = explode('/', $url);
@@ -32,12 +32,15 @@ switch ($controller) {
         break;
 
     case 'recettes':
-        $ctrl = new RecipeController();
-        if ($action === 'index')   $ctrl->index();
+        $ctrl = new RecipeController($db);
+        if ($action === 'index')   $ctrl->indexAll();
+        elseif ($action === 'my')   $ctrl->index();
         elseif ($action === 'create') $ctrl->create();
         elseif ($action === 'store')  $ctrl->store();
         elseif ($action === 'edit')   $ctrl->edit($url[2] ?? null);
+        elseif ($action === 'update') $ctrl->update($url[2] ?? null);
         elseif ($action === 'delete') $ctrl->delete($url[2] ?? null);
+        else $ctrl->indexAll();
         break;
 
     default:
@@ -55,14 +58,14 @@ switch ($controller) {
         <body>
             <h1>Bienvenue sur Marrakech Food Lovers</h1>
             <nav>
-                <a href="users/login">Connexion</a>
-                <a href="users/register">Inscription</a>
-                <a href="recettes">Recettes</a>
+                <a href="<?= BASE_URL ?>/users/login">Connexion</a>
+                <a href="<?= BASE_URL ?>/users/register">Inscription</a>
+                <a href="<?= BASE_URL ?>/recettes">Recettes</a>
             </nav>
         </body>
         </html>
         <?php
     
-        echo "Bienvenue sur Marrakech Food Lovers";
+        echo 'Bienvenue sur Marrakech Food Lovers';
         break;
 }

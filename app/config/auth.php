@@ -12,7 +12,7 @@ function requireLogin(): void
             'type' => 'error',
             'message' => 'You must be logged in to access this page.'
         ];
-        header('Location: /login');
+        header('Location: ' . BASE_URL . '/login');
         exit();
     }
 }

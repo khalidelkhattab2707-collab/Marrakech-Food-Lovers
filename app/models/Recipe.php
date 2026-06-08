@@ -1,203 +1,146 @@
 <?php
- class Recipe{
 
-    private int $id ;
-    private int $user_id;
-    private int $category_id;
+class Recipe
+{
+    private int $id;
+    private int $userId;
+    private ?int $categoryId;
     private string $title;
     private string $ingredients;
     private string $instructions;
-    private int $cook_time;
-    private string $created_at;
+    private ?int $prepTime;
+    private ?int $cookTime;
+    private ?int $portions;
+    private string $createdAt;
 
     private PDO $db;
 
-    public function __construct(PDO $database){
+    public function __construct(PDO $database)
+    {
         $this->db = $database;
     }
 
+    // ─── Getters ────────────────────────────────────────────────
 
-    public function getId(): int{
-        return $this->id;
-    }
-    public function getUserId(): int{
-        return $this->user_id;
-    }
-    public function getCategory_id(): int{
-        return $this->category_id;
-    }
-    public function getTitle(): string{
-        return $this->title;
-    }
-    public function getIngredients(): string{
-        return $this->ingredients;
-    }
-    public function getInstructions(): string{
-        return $this->instructions;
-    }
-    public function getCookTime(): int{
-        return $this->cook_time;
-    }
-    public function getCreatedAt(): string{
-        return $this->created_at;
-    }
-    public function setId(int $id): void{
-        $this->id=$id;
-    }
-    public function setTitle(string $title): void{
-        $this->title=$title;
-    }
-    public function setIngredients(string $ingredients): void{
-        $this->ingredients=$ingredients;
-    }
-    public function setInstructions(string $instructions): void{
-        $this->instructions=$instructions;
-    }
-    public function setUserId(int $user_id): void{
-        $this->user_id=$user_id;
-    }
-    public function setCategoryId(int $category_id): void{
-        $this->category_id=$category_id;
-    }
-    public function setCookTime(int $cook_time): void{
-        $this->cook_time=$cook_time;
-    }
-    public function setCreatedAt(string $created_at): void{
-        $this->created_at=$created_at;
+    public function getId(): int { return $this->id; }
+
+    public function getUserId(): int { return $this->userId; }
+
+    public function getCategoryId(): ?int { return $this->categoryId; }
+
+    public function getTitle(): string { return $this->title; }
+
+    public function getIngredients(): string { return $this->ingredients; }
+
+    public function getInstructions(): string { return $this->instructions; }
+
+    public function getPrepTime(): ?int { return $this->prepTime; }
+
+    public function getCookTime(): ?int { return $this->cookTime; }
+
+    public function getPortions(): ?int { return $this->portions; }
+
+    public function getCreatedAt(): string { return $this->createdAt; }
+
+    // ─── Setters ────────────────────────────────────────────────
+
+    public function setPrepTime(?int $prepTime): void { $this->prepTime = $prepTime; }
+
+    public function setPortions(?int $portions): void { $this->portions = $portions; }
+
+    // ─── Read ───────────────────────────────────────────────────
+
+    public function getAll(): array
+    {
+        $stmt = $this->db->query('SELECT r.*, u.username AS username, c.name AS category_name
+                                  FROM recipes r
+                                  JOIN users u ON r.user_id = u.id
+                                  LEFT JOIN categories c ON r.category_id = c.id
+                                  ORDER BY r.created_at DESC');
+        return $stmt->fetchAll(PDO::FETCH_CLASS, self::class);
     }
 
+    public function getByUser(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT r.*, u.username AS username
+                                    FROM recipes r
+                                    JOIN users u ON r.user_id = u.id
+                                    WHERE r.user_id = :userId
+                                    ORDER BY r.created_at DESC');
+        $stmt->execute([':userId' => $userId]);
+        return $stmt->fetchAll(PDO::FETCH_CLASS, self::class);
+    }
 
-    public function findById(int $id): ?Recipe
-        {
-            try {
-                $stmt = $this->db->prepare("
-                    SELECT * from recipes
-                    where id = ?
-                ");
+    public function getById(int $id): Recipe|false
+    {
+        $stmt = $this->db->prepare('SELECT * FROM recipes WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $stmt->setFetchMode(PDO::FETCH_CLASS, self::class);
+        return $stmt->fetch();
+    }
 
-                $stmt->execute([$id]);
-                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    // ─── Write ──────────────────────────────────────────────────
 
-                if (!$row) {
-                    return null;
-                }
+    public function create(
+        int $userId,
+        string $title,
+        string $ingredients,
+        string $instructions,
+        ?int $prepTime = null,
+        ?int $cookTime = null,
+        ?int $portions = null,
+        ?int $categoryId = null
+    ): bool {
+        $stmt = $this->db->prepare('INSERT INTO recipes (user_id, category_id, title, ingredients, instructions, prep_time, cook_time, portions)
+                                    VALUES (:user_id, :category_id, :title, :ingredients, :instructions, :prep_time, :cook_time, :portions)');
+        return $stmt->execute([
+            ':user_id' => $userId,
+            ':category_id' => $categoryId,
+            ':title' => $title,
+            ':ingredients' => $ingredients,
+            ':instructions' => $instructions,
+            ':prep_time' => $prepTime,
+            ':cook_time' => $cookTime,
+            ':portions' => $portions,
+        ]);
+    }
 
-                $recipe = new Recipe($this->db);
-                $recipe->setId($row['id']);
-                $recipe->setUserId($row['user_id']);
-                $recipe->setCategoryId($row['category_id']);
-                $recipe->setTitle($row['title']);
-                $recipe->setIngredients($row['ingredients']);
-                $recipe->setInstructions($row['instructions']);
-                $recipe->setCookTime($row['cook_time']);
-                $recipe->setCreatedAt($row['created_at']);
+    public function update(
+        int $id,
+        int $userId,
+        string $title,
+        string $ingredients,
+        string $instructions,
+        ?int $prepTime = null,
+        ?int $cookTime = null,
+        ?int $portions = null,
+        ?int $categoryId = null
+    ): bool {
+        $stmt = $this->db->prepare('UPDATE recipes
+                                    SET title = :title,
+                                        ingredients = :ingredients,
+                                        instructions = :instructions,
+                                        prep_time = :prep_time,
+                                        cook_time = :cook_time,
+                                        portions = :portions,
+                                        category_id = :category_id
+                                    WHERE id = :id AND user_id = :user_id');
+        return $stmt->execute([
+            ':id' => $id,
+            ':user_id' => $userId,
+            ':title' => $title,
+            ':ingredients' => $ingredients,
+            ':instructions' => $instructions,
+            ':prep_time' => $prepTime,
+            ':cook_time' => $cookTime,
+            ':portions' => $portions,
+            ':category_id' => $categoryId,
+        ]);
+    }
 
-                return $recipe;
-            } catch (PDOException $e) {
-                error_log("Database error in findById: " . $e->getMessage());
-                return null;
-            }
-        }
-        public function findAll(): array
-        {
-            try {
-                $stmt = $this->db->query("SELECT * FROM recipes ORDER BY created_at DESC");
-                $recipes = [];
-
-                while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                    $recipe = new Recipe($this->db);
-                    $recipe->setId($row['id']);
-                    $recipe->setUserId($row['user_id']);
-                    $recipe->setCategoryId($row['category_id']);
-                    $recipe->setTitle($row['title']);
-                    $recipe->setIngredients($row['ingredients']);
-                    $recipe->setInstructions($row['instructions']);
-                    $recipe->setCookTime($row['cook_time']);
-                    $recipe->setCreatedAt($row['created_at']);
-
-                    $recipes[] = $recipe;
-                }
-
-                return $recipes;
-            } catch (PDOException $e) {
-                error_log("Database error in findAll: " . $e->getMessage());
-                return [];
-            }
-        }
-     
-
-        public function create(): bool
-        {
-            try {
-                $stmt = $this->db->prepare("
-                    INSERT INTO recipes (user_id, category_id, title, ingredients, instructions, cook_time)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                ");
-
-                return $stmt->execute([
-                    $this->user_id,
-                    $this->category_id,
-                    $this->title,
-                    $this->ingredients,
-                    $this->instructions,
-                    $this->cook_time
-                ]);
-            } catch (PDOException $e) {
-                error_log("Database error in create: " . $e->getMessage());
-                return false;
-            }
-        } 
-        
-        pubic function save(): bool
-        {
-            if ($this->id) {
-                // Update existing recipe
-                try {
-                    $stmt = $this->db->prepare("
-                        UPDATE recipes
-                        SET user_id = ?, category_id = ?, title = ?, ingredients = ?, instructions = ?, cook_time = ?
-                        WHERE id = ?
-                    ");
-
-                    return $stmt->execute([
-                        $this->user_id,
-                        $this->category_id,
-                        $this->title,
-                        $this->ingredients,
-                        $this->instructions,
-                        $this->cook_time,
-                        $this->id
-                    ]);
-                } catch (PDOException $e) {
-                    error_log("Database error in save (update): " . $e->getMessage());
-                    return false;
-                }
-            } else {
-                // Create new recipe
-                return $this->create();
-            }
-        }
-
-    public function delete(): bool
-        {
-            if (!$this->id) {
-                return false;
-            }
-
-            try {
-                $stmt = $this->db->prepare("DELETE FROM recipes WHERE id = ?");
-                return $stmt->execute([$this->id]);
-            } catch (PDOException $e) {
-                error_log("Database error in delete: " . $e->getMessage());
-                return false;
-            }
-        }
-        
-
-
- }
-
-
-
-
-?>
+    public function delete(int $id, int $userId): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM recipes WHERE id = :id AND user_id = :user_id');
+        return $stmt->execute([':id' => $id, ':user_id' => $userId]);
+    }
+}

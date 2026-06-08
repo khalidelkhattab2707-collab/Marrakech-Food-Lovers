@@ -89,7 +89,7 @@ require_once __DIR__ . '/../layout/header.php';
 
         <!-- Login Link -->
         <div class="auth-footer">
-            <p>Already have an account? <a href="/login" class="link">Login here</a></p>
+            <p>Already have an account? <a href="<?= BASE_URL ?>/users/login" class="link">Login here</a></p>
         </div>
     </div>
 </div>
